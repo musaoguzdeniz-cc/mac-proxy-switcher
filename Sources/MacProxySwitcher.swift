@@ -18,12 +18,14 @@ struct MacProxySwitcher: App {
 
 private struct ProxyPanel: View {
     @ObservedObject var model: SwitcherModel
+    @AppStorage("appearanceTheme") private var theme = AppearanceTheme.obsidian
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Mac Proxy Switcher").font(.headline)
                 Spacer()
+                themePicker
                 if model.busy { ProgressView().controlSize(.small) }
                 Button(action: model.refresh) {
                     Label("Refresh settings", systemImage: "arrow.clockwise")
@@ -46,7 +48,7 @@ private struct ProxyPanel: View {
                     }
                     HStack {
                         Button("Apply", action: model.applyDraft)
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(ThemedPrimaryButton(theme: theme))
                         Button("Test connection", action: model.testConnection)
                             .disabled(!model.http.enabled && !model.https.enabled)
                             .help("Send a request to example.com through each enabled endpoint in this form")
@@ -61,9 +63,9 @@ private struct ProxyPanel: View {
             .disabled(model.busy)
 
             if let notice = model.notice {
-                Text(notice)
+                Label(notice, systemImage: model.hasError ? "exclamationmark.circle" : "info.circle")
                     .font(.callout)
-                    .foregroundStyle(model.hasError ? Color.red : Color.secondary)
+                    .foregroundStyle(model.hasError ? theme.error : theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -75,6 +77,24 @@ private struct ProxyPanel: View {
         }
         .padding(16)
         .frame(width: 405)
+        .background(theme.background)
+        .foregroundStyle(theme.text)
+        .tint(theme.accent)
+        .environment(\.colorScheme, theme.colorScheme)
+    }
+
+    private var themePicker: some View {
+        Menu {
+            Picker("Theme", selection: $theme) {
+                ForEach(AppearanceTheme.allCases, id: \.self) { option in
+                    Text(option.name).tag(option)
+                }
+            }
+        } label: {
+            Label("Appearance", systemImage: "paintpalette")
+                .labelStyle(.iconOnly)
+        }
+        .help("Change the appearance theme")
     }
 
     private var servicePicker: some View {
@@ -104,6 +124,9 @@ private struct ProxyPanel: View {
         }
         .font(.callout)
         .textSelection(.enabled)
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
     }
 
     private func summary(_ values: ProxyValues) -> String {
