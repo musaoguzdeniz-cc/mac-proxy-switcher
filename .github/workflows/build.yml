@@ -24,6 +24,18 @@ jobs:
           build/proxy-settings-tests
       - name: Build and sign Universal app
         run: bash scripts/build.sh
+      - name: Launch packaged macOS app
+        shell: bash
+        run: |
+          executable="build/Mac Proxy Switcher.app/Contents/MacOS/MacProxySwitcher"
+          "$executable" > build/launch.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          sleep 5
+          if ! kill -0 "$app_pid" 2>/dev/null; then
+            cat build/launch.log
+            exit 1
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: mac-proxy-switcher-universal
